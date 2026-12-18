@@ -24,7 +24,7 @@ h2{margin:0 0 8px}
 .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin-bottom:12px}
 .nm{display:block;font-weight:800;margin-bottom:8px}
 .tabs{display:flex;flex-wrap:wrap;gap:8px}
-.tcols{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px;align-items:start}@media(max-width:640px){.tcols{grid-template-columns:1fr}}
+.tcols{display:grid;grid-template-columns:1fr;gap:10px;margin-top:6px;align-items:start}
 .tgrp{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#fff}
 .tgh,.tck{display:flex;gap:9px;align-items:center;cursor:pointer;padding:4px 0;line-height:1.3}.tck{padding-left:24px;font-size:.95rem}
 .tgh input,.tck input{width:18px;height:18px;flex:none;accent-color:var(--accent);cursor:pointer}
@@ -127,6 +127,8 @@ table.res th,table.res td{border-bottom:1px solid var(--line);padding:6px;text-a
   <div class="tabs" id="srcChips"></div>
   <label class="nm" style="margin-top:12px">რიგი</label>
   <div class="tabs" id="ordChips"></div>
+  <label class="nm" style="margin-top:12px">სწორი პასუხის ჩვენება</label>
+  <div class="tabs" id="insChips"></div>
   <label class="nm" style="margin-top:12px">თემები</label>
   <div id="topChips"></div>
   <label class="nm" style="margin-top:12px">რამდენი ამოცანა</label>
@@ -2079,7 +2081,7 @@ const fmtT=s=>{s=Math.max(0,Math.floor(s));const h=Math.floor(s/3600),m=Math.flo
 /* ===== HOME ===== */
 let EX=EXAMS.find(e=>e.id===lsGet('tx_exam',''))||EXAMS[0];
 let TSEL=new Set(Object.keys(TOPICS));
-let PSRC=lsGet('tx_psrc','all'),PCNT=lsGet('tx_pcnt',20),PSHUF=lsGet('tx_pshuf',true);
+let PINS=lsGet('tx_pins',true),PSRC=lsGet('tx_psrc','all'),PCNT=lsGet('tx_pcnt',20),PSHUF=lsGet('tx_pshuf',true);
 function pool(){return (PSRC==='all'?EXAMS:[EX]).flatMap(e=>e.problems.filter(p=>!p.written).map(p=>({p,e})));}
 function drawHome(){
  const yrs=EXAMS.map(e=>`<button class="tab ${e===EX?'on':''}" data-ex="${e.id}">${esc(e.title)}</button>`).join('')+SOON.filter(y=>!EXAMS.some(e=>e.year===y)).map(y=>`<button class="tab" disabled title="მზადდება">${y} · მალე</button>`).join('');
@@ -2094,6 +2096,8 @@ function drawHome(){
  $('srcChips').innerHTML=`<button class="tab ${PSRC==='all'?'on':''}" data-s="all">📚 ყველა წლის ტესტებიდან (${EXAMS.length} ტესტი)</button><button class="tab ${PSRC==='one'?'on':''}" data-s="one">📄 მხოლოდ ზემოთ არჩეული ტესტიდან (${esc(EX.title)})</button>`;
  $('srcChips').querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{PSRC=b.dataset.s;lsSet('tx_psrc',PSRC);drawHome();});
  $('ordChips').innerHTML=`<button class="tab ${PSHUF?'on':''}" data-o="1">🔀 არეული</button><button class="tab ${!PSHUF?'on':''}" data-o="0">🔢 წლებისა და ნომრების მიხედვით</button>`;
+ $('insChips').innerHTML=`<button class="tab ${PINS?'on':''}" data-i="1">⚡ მაშინვე, ყოველი პასუხის შემდეგ</button><button class="tab ${!PINS?'on':''}" data-i="0">🏁 ბოლოს, „დასრულებაზე" დაჭერის შემდეგ</button>`;
+ $('insChips').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{PINS=b.dataset.i==='1';lsSet('tx_pins',PINS);drawHome();});
  $('ordChips').querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{PSHUF=b.dataset.o==='1';lsSet('tx_pshuf',PSHUF);drawHome();});
  $('topChips').innerHTML='<div class="tcols">'+TGROUPS.map(([gn,ks],gi)=>{ks=ks.filter(k=>tc[k]);if(!ks.length)return '';const n=ks.reduce((a,k)=>a+tc[k],0),on=ks.filter(k=>TSEL.has(k)).length;
   return `<div class="tgrp"><label class="tgh"><input type="checkbox" data-g="${gi}" ${on===ks.length?'checked':''}><b>${gn}</b> <span class="small">(${n})</span></label>${ks.length>1?ks.map(k=>`<label class="tck"><input type="checkbox" data-t="${k}" ${TSEL.has(k)?'checked':''}>${TOPICS[k]} <span class="small">(${tc[k]})</span></label>`).join(''):''}</div>`;}).join('')+'</div>'
@@ -2116,7 +2120,7 @@ $('bPracGo').onclick=()=>{let L=pool().filter(x=>TSEL.has(x.p.topic));
  if(PSHUF){for(let i=L.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[L[i],L[j]]=[L[j],L[i]];}}
  if(PCNT)L=L.slice(0,PCNT);
  const items=L.map((x,i)=>Object.assign({},x.p,{no:i+1,src:`${x.e.title}, №${x.p.no}`}));
- R={mode:'prac',ex:EX.id,ans:{},items,list:items.map(p=>p.no),cur:0,ok:0};startRun();};
+ R={mode:'prac',ins:PINS,rev:false,ex:EX.id,ans:{},items,list:items.map(p=>p.no),cur:0,ok:0};startRun();};
 function openPre(){
  $('preSub').textContent=EX.title+' · მაქსიმალური ქულა '+EX.max;
  const nc=EX.problems.filter(p=>!p.written).length,first=nc+1,last=EX.problems.length;
@@ -2136,7 +2140,7 @@ $('bGo').onclick=()=>{const name=$('nm').value.trim();lsSet('tx_name',name);
 /* ===== RUN ===== */
 let R=null,TM=null;
 const P=()=>R.mode==='exam'?EX.problems:R.items;
-function startRun(){show('exam');$('bFlag').style.display=R.mode==='exam'?'':'none';$('bFinish').textContent=R.mode==='exam'?'დასრულება':'მთავარი';
+function startRun(){show('exam');$('bFlag').style.display=R.mode==='exam'?'':'none';$('bFinish').textContent=R.mode==='exam'||(R.mode==='prac'&&!R.ins)?'დასრულება':'მთავარი';
  clearInterval(TM);if(R.mode==='exam'){TM=setInterval(tick,1000);tick();}else{$('tm').textContent='🎯 ვარჯიში';$('tm').classList.remove('low');}
  drawQ();}
 function tick(){const left=(R.end-Date.now())/1000;$('tm').textContent='⏱ '+fmtT(left);$('tm').classList.toggle('low',left<900);if(left<=0){clearInterval(TM);toast('⌛ დრო ამოიწურა');finish();}}
@@ -2146,13 +2150,14 @@ function isAns(p){return p.written?((R.wr[p.no]||[]).some(t=>t&&t.trim())||(PH[p
 let PH={};
 const savePH=()=>{try{localStorage.setItem('tx_ph',JSON.stringify(PH));}catch(e){}};
 function shrink(file){return new Promise((ok,no)=>{const r=new FileReader();r.onerror=no;r.onload=()=>{const im=new Image();im.onerror=no;im.onload=()=>{const m=1600,k=Math.min(1,m/Math.max(im.width,im.height));const c=document.createElement('canvas');c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(im,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',0.8));};im.src=r.result;};r.readAsDataURL(file);});}
+const shown=()=>R.mode==='prac'&&(R.ins||R.rev);
 function drawGrid(){const ps=P();
  $('grid').innerHTML=ps.map((p,i)=>{let c='gn';if(i===R.cur)c+=' cur';if(p.written)c+=' wr';
-  if(R.mode==='prac'){if(R.ans[p.no]!=null)c+=R.ans[p.no]===p.a?' ok':' bad';}else{if(isAns(p))c+=' ans';if(R.flag[p.no])c+=' flag';}
+  if(R.mode==='prac'){if(R.ans[p.no]!=null)c+=shown()?(R.ans[p.no]===p.a?' ok':' bad'):' ans';}else{if(isAns(p))c+=' ans';if(R.flag[p.no])c+=' flag';}
   return `<button class="${c}" data-i="${i}">${p.no}</button>`;}).join('');
  $('grid').querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>{R.cur=+b.dataset.i;save();drawQ();});
  if(R.mode==='exam'){const n=ps.filter(isAns).length;$('prog').textContent=`შევსებულია ${n} / ${ps.length}`;$('bFlag').textContent=R.flag[ps[R.cur].no]?'🔖 მონიშნულია':'🔖 მონიშვნა';}
- else{const n=Object.keys(R.ans).length;$('prog').textContent=`✅ ${R.ok} / ${n} · სულ ${ps.length}`;}
+ else{const n=Object.keys(R.ans).length;$('prog').textContent=shown()?`✅ ${R.ok} / ${n} · სულ ${ps.length}`:`პასუხი გაეცა ${n} / ${ps.length}`;}
 }
 function optHtml(o){return o.startsWith('FIG:')&&FIGS[o.slice(4)]?`<img src="data:image/png;base64,${FIGS[o.slice(4)]}" alt="გრაფიკი" style="max-width:100%;height:auto;max-height:180px">`:o;}
 function figHtml(p){return p.fig&&FIGS[p.fig]?`<img class="fig" src="data:image/png;base64,${FIGS[p.fig]}" alt="ნახაზი">`:'';}
@@ -2164,10 +2169,11 @@ function drawQ(){const ps=P(),p=ps[R.cur],c=$('qc');
   h+=`<div class="wpart"><label>📷 რვეულში ამოხსნის ფოტო (სურვილისამებრ, მაქს. 4)</label><div class="phs">${ph.map((u,i)=>`<div class="ph"><img src="${u}" alt="ფოტო ${i+1}"><button data-phd="${i}" title="წაშლა">✕</button></div>`).join('')}</div>
    ${ph.length<4?`<label class="sec phadd" style="margin-top:8px;font-weight:700;cursor:pointer">➕ ფოტოს დამატება<input type="file" accept="image/*" multiple hidden id="phIn"></label>`:''}
    <div class="small" style="margin-top:4px">ფოტო გადაიღე კარგ განათებაზე, მთელი ამოხსნა ჩანდეს. ტექსტური ველი და ფოტო ერთად შეფასდება.</div></div>`;
- }else{const sel=R.ans[p.no],done=R.mode==='prac'&&sel!=null;
-  h+=`<div class="opts">${p.o.map((o,k)=>{let cl='opt';if(done){if(k===p.a)cl+=' ok';else if(k===sel)cl+=' bad';}else if(k===sel)cl+=' sel';return `<button class="${cl}" data-k="${k}" ${done?'disabled':''}><span class="l">${L[k]})</span><span>${optHtml(o)}</span></button>`;}).join('')}</div>`;
+ }else{const sel=R.ans[p.no],done=shown()&&sel!=null,lock=R.mode==='prac'&&shown();
+  h+=`<div class="opts">${p.o.map((o,k)=>{let cl='opt';if(done){if(k===p.a)cl+=' ok';else if(k===sel)cl+=' bad';}else if(k===sel)cl+=' sel';return `<button class="${cl}" data-k="${k}" ${lock&&(done||R.rev)?'disabled':''}><span class="l">${L[k]})</span><span>${optHtml(o)}</span></button>`;}).join('')}</div>`;
   if(done)h+=`<div class="ex"><b>${sel===p.a?'✅ სწორია!':'❌ არასწორია. სწორი პასუხია '+L[p.a]+')'}</b><br>${p.ex||''}</div>`;}
- h+=`<div class="nav"><button class="sec" id="bPrev" ${R.cur?'':'disabled'}>← წინა</button><button class="go" id="bNext">${R.cur<ps.length-1?'შემდეგი →':(R.mode==='exam'?'დასრულება':'შედეგი')}</button></div>`;
+ if(R.mode==="prac"&&R.rev&&!p.written&&R.ans[p.no]==null)h+=`<div class="ex"><b>პასუხი არ გაგიცია. სწორი პასუხია ${L[p.a]})</b><br>${p.ex||''}</div>`;
+ h+=`<div class="nav"><button class="sec" id="bPrev" ${R.cur?'':'disabled'}>← წინა</button><button class="go" id="bNext">${R.cur<ps.length-1?'შემდეგი →':(R.mode==='exam'?'დასრულება':(R.mode==='prac'&&!R.ins&&!R.rev?'დასრულება და შემოწმება':'შედეგი'))}</button></div>`;
  c.innerHTML=h;tex(c);drawGrid();
  c.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>pick(+b.dataset.k));
  c.querySelectorAll('[data-phd]').forEach(b=>b.onclick=()=>{PH[p.no].splice(+b.dataset.phd,1);savePH();drawQ();});
@@ -2177,7 +2183,7 @@ function drawQ(){const ps=P(),p=ps[R.cur],c=$('qc');
  $('bNext').onclick=()=>{if(R.cur<ps.length-1){R.cur++;save();drawQ();}else $('bFinish').click();};
 }
 function pick(k){const p=P()[R.cur];
- if(R.mode==='prac'){if(R.ans[p.no]!=null)return;R.ans[p.no]=k;if(k===p.a)R.ok++;drawQ();return;}
+ if(R.mode==='prac'){if(R.rev)return;if(!R.ins){R.ans[p.no]=R.ans[p.no]===k?null:k;if(R.ans[p.no]==null)delete R.ans[p.no];drawQ();return;}if(R.ans[p.no]!=null)return;R.ans[p.no]=k;if(k===p.a)R.ok++;drawQ();return;}
  R.ans[p.no]=R.ans[p.no]===k?null:k;if(R.ans[p.no]==null)delete R.ans[p.no];save();drawQ();}
 document.addEventListener('keydown',e=>{if(!$('exam').classList.contains('on')||e.target.tagName==='TEXTAREA'||e.target.tagName==='INPUT'||$('modal').classList.contains('on'))return;
  if(e.key>='1'&&e.key<='4'){const p=P()[R.cur];if(!p.written)pick(+e.key-1);}
@@ -2186,7 +2192,10 @@ document.addEventListener('keydown',e=>{if(!$('exam').classList.contains('on')||
 $('bFlag').onclick=()=>{const no=P()[R.cur].no;R.flag[no]=!R.flag[no];save();drawGrid();};
 $('bQuit').onclick=()=>{if(R.mode==='prac'){show('home');drawHome();return;}
  modal('<h2>გამოცდის შეწყვეტა?</h2><p class="small">პასუხები შენახულია და მოგვიანებით გააგრძელებ. დრო არ ჩერდება.</p>',[{t:'მთავარზე გასვლა',cls:'go',f:()=>{clearInterval(TM);show('home');drawHome();}},{t:'დარჩენა'}]);};
-$('bFinish').onclick=()=>{if(R.mode==='prac'){const n=Object.keys(R.ans).length;modal(`<h2>🎯 ვარჯიშის შედეგი</h2><p>სწორი: <b>${R.ok} / ${n}</b>${n<R.list.length?` (სულ ${R.list.length} ამოცანიდან)`:''}</p>`,[{t:'მთავარი',cls:'go',f:()=>{show('home');drawHome();}},{t:'გაგრძელება'}]);return;}
+$('bFinish').onclick=()=>{if(R.mode==='prac'&&!R.ins&&!R.rev){const ps=P(),left=ps.filter(p=>R.ans[p.no]==null).map(p=>p.no);
+  modal(`<h2>შემოწმება?</h2>${left.length?`<p>პასუხი არ გაგიცია: <b>${left.join(', ')}</b></p>`:'<p>ყველა ამოცანას გაეცა პასუხი.</p>'}<p class="small">შემოწმების შემდეგ პასუხებს ვეღარ შეცვლი.</p>`,[{t:'შემოწმება',cls:'go',f:()=>{R.rev=true;$('bFinish').textContent='მთავარი';R.ok=ps.filter(p=>R.ans[p.no]===p.a).length;R.cur=0;drawQ();
+   modal(`<h2>🎯 ვარჯიშის შედეგი</h2><p>სწორი: <b>${R.ok} / ${ps.length}</b> (${Math.round(R.ok/ps.length*100)}%)</p><p class="small">ახლა თითოეულ ამოცანაზე ჩანს სწორი პასუხი და ამოხსნა. მწვანე ნომრები სწორია, წითელი — შეცდომა.</p>`,[{t:'გადახედვა',cls:'go'},{t:'მთავარი',f:()=>{show('home');drawHome();}}]);}},{t:'გაგრძელება'}]);return;}
+ if(R.mode==='prac'){const n=Object.keys(R.ans).length;modal(`<h2>🎯 ვარჯიშის შედეგი</h2><p>სწორი: <b>${R.ok} / ${n}</b>${n<R.list.length?` (სულ ${R.list.length} ამოცანიდან)`:''}</p>`,[{t:'მთავარი',cls:'go',f:()=>{show('home');drawHome();}},{t:'გაგრძელება'}]);return;}
  const ps=P(),left=ps.filter(p=>!isAns(p)).map(p=>p.no);
  modal(`<h2>გამოცდის დასრულება?</h2>${left.length?`<p>შეუვსებელია: <b>${left.join(', ')}</b></p>`:'<p>ყველა ამოცანა შევსებულია.</p>'}<p class="small">დასრულების შემდეგ პასუხებს ვეღარ შეცვლი.</p>`,[{t:'დასრულება',cls:'go',f:finish},{t:'გაგრძელება'}]);};
 
